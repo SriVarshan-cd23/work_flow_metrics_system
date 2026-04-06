@@ -1,20 +1,16 @@
 const express = require('express');
 const router = express.Router();
 const authController = require('../controllers/authController');
+const { protect } = require('../middleware/auth');
+const { authValidation } = require('../middleware/validate');
 
-// @route   POST /api/auth/register
-// @desc    Register new user
-// @access  Public
-router.post('/register', authController.register);
+// POST /api/auth/register
+router.post('/register', authValidation, authController.register);
 
-// @route   POST /api/auth/login
-// @desc    Login user
-// @access  Public
-router.post('/login', authController.login);
+// POST /api/auth/login
+router.post('/login', authValidation, authController.login);
 
-// @route   GET /api/auth/profile
-// @desc    Get user profile
-// @access  Private (will be protected in Phase 2)
-router.get('/profile', authController.getProfile);
+// GET /api/auth/profile
+router.get('/profile', protect, authController.getProfile);
 
 module.exports = router;

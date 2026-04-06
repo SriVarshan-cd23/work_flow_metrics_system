@@ -1,0 +1,130 @@
+.analytics-page {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    animation: fadeIn 0.5s ease-out;
+}
+
+.metrics-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.5rem;
+}
+
+.value-group {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.value-group h3 {
+    font-size: 2rem;
+    font-weight: 800;
+    color: #fff;
+}
+
+.trend {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+.trend.positive { color: var(--success); background: rgba(16, 185, 129, 0.1); }
+.trend.negative { color: var(--danger); background: rgba(239, 68, 68, 0.1); }
+
+/* Progress Bar */
+.progress-bar-container {
+    height: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 1rem;
+}
+
+.progress-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.status-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    margin-top: 1rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius);
+    width: fit-content;
+}
+
+.status-label.success { background: rgba(16, 185, 129, 0.1); color: var(--success); }
+.status-label.warning { background: rgba(245, 158, 11, 0.1); color: var(--warning); }
+
+/* Table Enhancements */
+.section-card {
+    padding: 2rem;
+    border-radius: var(--radius-2xl);
+}
+
+.table-progress-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.progress-text {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #fff;
+}
+
+.mini-progress-bg {
+    height: 4px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.mini-progress-fill {
+    height: 100%;
+    background: var(--primary);
+    border-radius: 2px;
+}
+
+.score-badge {
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.score-badge.high { background: rgba(16, 185, 129, 0.15); color: var(--success); }
+.score-badge.medium { background: rgba(245, 158, 11, 0.15); color: var(--warning); }
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.dot-success { background: var(--success); box-shadow: 0 0 8px var(--success); }
+.dot-warning { background: var(--warning); box-shadow: 0 0 8px var(--warning); }
+
+.status-indicator-group {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+}
+
+.text-success { color: var(--success); }
+.text-danger { color: var(--danger); }
+.font-semibold { font-weight: 600; color: #fff; }

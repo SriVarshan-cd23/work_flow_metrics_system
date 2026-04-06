@@ -1,30 +1,28 @@
 const express = require('express');
 const router = express.Router();
 const taskController = require('../controllers/taskController');
+const { protect } = require('../middleware/auth');
+const { taskValidation, statusValidation } = require('../middleware/validate');
 
-// @route   GET /api/tasks
-// @desc    Get all tasks
-// @access  Public (will be protected in Phase 2)
+// All task routes require authentication
+router.use(protect);
+
+// GET  /api/tasks           — list all tasks
 router.get('/', taskController.getAllTasks);
 
-// @route   GET /api/tasks/:id
-// @desc    Get single task by ID
-// @access  Public
+// GET  /api/tasks/:id       — get one task
 router.get('/:id', taskController.getTaskById);
 
-// @route   POST /api/tasks
-// @desc    Create new task
-// @access  Public
-router.post('/', taskController.createTask);
+// POST /api/tasks           — create task (title required)
+router.post('/', taskValidation, taskController.createTask);
 
-// @route   PUT /api/tasks/:id
-// @desc    Update task
-// @access  Public
-router.put('/:id', taskController.updateTask);
+// PATCH /api/tasks/:id/status — status-only update (no title required)
+router.patch('/:id/status', statusValidation, taskController.updateTaskStatus);
 
-// @route   DELETE /api/tasks/:id
-// @desc    Delete task
-// @access  Public
+// PUT  /api/tasks/:id       — full update (title required)
+router.put('/:id', taskValidation, taskController.updateTask);
+
+// DELETE /api/tasks/:id     — delete task
 router.delete('/:id', taskController.deleteTask);
 
 module.exports = router;

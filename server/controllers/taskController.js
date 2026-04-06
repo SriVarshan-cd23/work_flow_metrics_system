@@ -1,159 +1,133 @@
-const db = require('../config/db');
+const Task = require('../models/Task');
+const Metric = require('../models/Metric');
+const Log = require('../models/Log');
 
-// @desc    Get all tasks
+// GET /api/tasks
 exports.getAllTasks = async (req, res) => {
-    try {
-        const [rows] = await db.query(`
-      SELECT t.*, u.name as assigned_user, wm.efficiency_score, wm.delay_time
-      FROM tasks t
-      LEFT JOIN users u ON t.assigned_to = u.id
-      LEFT JOIN workflow_metrics wm ON t.id = wm.task_id
-      ORDER BY t.created_at DESC
-    `);
-
-        res.json({
-            success: true,
-            count: rows.length,
-            data: rows
-        });
-    } catch (error) {
-        console.error('Error fetching tasks:', error);
-        res.status(500).json({
-            success: false,
-            error: 'Failed to fetch tasks'
-        });
-    }
+  try {
+    const tasks = await Task.getAll();
+    return res.json({ success: true, count: tasks.length, data: tasks });
+  } catch (err) {
+    console.error('getAllTasks error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to fetch tasks' });
+  }
 };
 
-// @desc    Get single task by ID
+// GET /api/tasks/:id
 exports.getTaskById = async (req, res) => {
-    try {
-        const [rows] = await db.query(`
-      SELECT t.*, u.name as assigned_user, wm.efficiency_score, wm.delay_time
-      FROM tasks t
-      LEFT JOIN users u ON t.assigned_to = u.id
-      LEFT JOIN workflow_metrics wm ON t.id = wm.task_id
-      WHERE t.id = ?
-    `, [req.params.id]);
-
-        if (rows.length === 0) {
-            return res.status(404).json({
-                success: false,
-                error: 'Task not found'
-            });
-        }
-
-        res.json({
-            success: true,
-            data: rows[0]
-        });
-    } catch (error) {
-        console.error('Error fetching task:', error);
-        res.status(500).json({
-            success: false,
-            error: 'Failed to fetch task'
-        });
-    }
+  try {
+    const task = await Task.findById(req.params.id);
+    if (!task) return res.status(404).json({ success: false, error: 'Task not found' });
+    return res.json({ success: true, data: task });
+  } catch (err) {
+    console.error('getTaskById error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to fetch task' });
+  }
 };
 
-// @desc    Create new task
+// POST /api/tasks
 exports.createTask = async (req, res) => {
-    try {
-        const { title, description, assigned_to, priority } = req.body;
+  try {
+    const { title, description, assigned_to, priority } = req.body;
 
-        // Validation
-        if (!title) {
-            return res.status(400).json({
-                success: false,
-                error: 'Title is required'
-            });
-        }
+    const taskId = await Task.create({
+      title,
+      description,
+      assigned_to: assigned_to || null,
+      priority: priority || 'medium',
+      status: 'pending',
+      created_by: req.user.id
+    });
 
-        const [result] = await db.query(
-            'INSERT INTO tasks (title, description, assigned_to, priority, status) VALUES (?, ?, ?, ?, ?)',
-            [title, description || null, assigned_to || null, priority || 'medium', 'pending']
-        );
+    // Initialize metrics for this task
+    await Metric.upsert({ task_id: taskId, completion_rate: 0, efficiency_score: 100, delay_time: 0 });
 
-        // Get the newly created task
-        const [newTask] = await db.query('SELECT * FROM tasks WHERE id = ?', [result.insertId]);
+    await Log.create(req.user.id, 'task_created', `Task ID: ${taskId}, Title: "${title}"`);
 
-        res.status(201).json({
-            success: true,
-            message: 'Task created successfully',
-            data: newTask[0]
-        });
-    } catch (error) {
-        console.error('Error creating task:', error);
-        res.status(500).json({
-            success: false,
-            error: 'Failed to create task'
-        });
-    }
+    const task = await Task.findById(taskId);
+    return res.status(201).json({ success: true, message: 'Task created', data: task });
+  } catch (err) {
+    console.error('createTask error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to create task' });
+  }
 };
 
-// @desc    Update task
+// PUT /api/tasks/:id  — full update (requires title)
 exports.updateTask = async (req, res) => {
-    try {
-        const { title, description, assigned_to, status, priority, start_time, end_time } = req.body;
+  try {
+    const { id } = req.params;
+    const { title, description, assigned_to, priority, status } = req.body;
 
-        const [result] = await db.query(
-            `UPDATE tasks SET 
-        title = COALESCE(?, title),
-        description = COALESCE(?, description),
-        assigned_to = COALESCE(?, assigned_to),
-        status = COALESCE(?, status),
-        priority = COALESCE(?, priority),
-        start_time = COALESCE(?, start_time),
-        end_time = COALESCE(?, end_time)
-      WHERE id = ?`,
-            [title, description, assigned_to, status, priority, start_time, end_time, req.params.id]
-        );
+    const existing = await Task.findById(id);
+    if (!existing) return res.status(404).json({ success: false, error: 'Task not found' });
 
-        if (result.affectedRows === 0) {
-            return res.status(404).json({
-                success: false,
-                error: 'Task not found'
-            });
-        }
+    await Task.update(id, { title, description, assigned_to, priority, status });
 
-        // Get updated task
-        const [updatedTask] = await db.query('SELECT * FROM tasks WHERE id = ?', [req.params.id]);
-
-        res.json({
-            success: true,
-            message: 'Task updated successfully',
-            data: updatedTask[0]
-        });
-    } catch (error) {
-        console.error('Error updating task:', error);
-        res.status(500).json({
-            success: false,
-            error: 'Failed to update task'
-        });
+    // Sync metrics when task is completed or in_progress
+    const newStatus = status || existing.status;
+    if (newStatus === 'completed') {
+      await Metric.upsert({ task_id: id, completion_rate: 100, efficiency_score: 100, delay_time: 0 });
+    } else if (newStatus === 'in_progress') {
+      await Metric.upsert({ task_id: id, completion_rate: 50, efficiency_score: 100, delay_time: 0 });
+    } else if (newStatus === 'pending') {
+      await Metric.upsert({ task_id: id, completion_rate: 0, efficiency_score: 100, delay_time: 0 });
+    } else if (newStatus === 'delayed') {
+      await Metric.upsert({ task_id: id, completion_rate: existing.completion_rate || 0, efficiency_score: 60, delay_time: 1 });
     }
+
+    await Log.create(req.user.id, 'task_updated', `Task ID: ${id}`);
+
+    const updated = await Task.findById(id);
+    return res.json({ success: true, message: 'Task updated', data: updated });
+  } catch (err) {
+    console.error('updateTask error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to update task' });
+  }
 };
 
-// @desc    Delete task
-exports.deleteTask = async (req, res) => {
-    try {
-        const [result] = await db.query('DELETE FROM tasks WHERE id = ?', [req.params.id]);
+// PATCH /api/tasks/:id/status  — status-only update
+exports.updateTaskStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
 
-        if (result.affectedRows === 0) {
-            return res.status(404).json({
-                success: false,
-                error: 'Task not found'
-            });
-        }
+    const existing = await Task.findById(id);
+    if (!existing) return res.status(404).json({ success: false, error: 'Task not found' });
 
-        res.json({
-            success: true,
-            message: 'Task deleted successfully'
-        });
-    } catch (error) {
-        console.error('Error deleting task:', error);
-        res.status(500).json({
-            success: false,
-            error: 'Failed to delete task'
-        });
+    await Task.updateStatus(id, status);
+
+    // Sync metrics
+    if (status === 'completed') {
+      await Metric.upsert({ task_id: id, completion_rate: 100, efficiency_score: 100, delay_time: 0 });
+    } else if (status === 'in_progress') {
+      await Metric.upsert({ task_id: id, completion_rate: 50, efficiency_score: 100, delay_time: 0 });
+    } else if (status === 'pending') {
+      await Metric.upsert({ task_id: id, completion_rate: 0, efficiency_score: 100, delay_time: 0 });
+    } else if (status === 'delayed') {
+      await Metric.upsert({ task_id: id, completion_rate: existing.completion_rate || 0, efficiency_score: 60, delay_time: 1 });
     }
+
+    await Log.create(req.user.id, 'task_status_changed', `Task ID: ${id} → ${status}`);
+
+    const updated = await Task.findById(id);
+    return res.json({ success: true, message: `Status updated to "${status}"`, data: updated });
+  } catch (err) {
+    console.error('updateTaskStatus error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to update task status' });
+  }
+};
+
+// DELETE /api/tasks/:id
+exports.deleteTask = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const deleted = await Task.delete(id);
+    if (!deleted) return res.status(404).json({ success: false, error: 'Task not found' });
+
+    await Log.create(req.user.id, 'task_deleted', `Task ID: ${id}`);
+    return res.json({ success: true, message: 'Task deleted' });
+  } catch (err) {
+    console.error('deleteTask error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to delete task' });
+  }
 };

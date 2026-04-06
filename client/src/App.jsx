@@ -3,41 +3,59 @@ import Sidebar from './layout/Sidebar';
 import Navbar from './layout/Navbar';
 import Dashboard from './pages/Dashboard';
 import Login from './pages/Login';
+import Register from './pages/Register';
+import TaskManager from './pages/TaskManager';
+import Analytics from './pages/Analytics';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import './App.css';
 
-function App() {
-  // For Phase 1, we'll use a simple check (will be replaced with proper auth in Phase 2)
-  const isAuthenticated = window.location.pathname !== '/login';
+const PrivateRoute = ({ children }) => {
+  const { isAuthenticated, loading } = useAuth();
+  
+  if (loading) return <div className="loading">Loading...</div>;
+  return isAuthenticated ? children : <Navigate to="/login" />;
+};
+
+function AppContent() {
+  const { isAuthenticated } = useAuth();
 
   if (!isAuthenticated) {
     return (
-      <Router>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="*" element={<Navigate to="/login" />} />
-        </Routes>
-      </Router>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="*" element={<Navigate to="/login" />} />
+      </Routes>
     );
   }
 
   return (
-    <Router>
-      <div className="app">
-        <Sidebar />
-        <div className="main-content">
-          <Navbar />
-          <div className="page-content">
-            <Routes>
-              <Route path="/" element={<Navigate to="/dashboard" />} />
-              <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/tasks" element={<div className="placeholder">Tasks Page (Phase 2)</div>} />
-              <Route path="/analytics" element={<div className="placeholder">Analytics Page (Phase 2)</div>} />
-              <Route path="/users" element={<div className="placeholder">Users Page (Phase 2)</div>} />
-              <Route path="/settings" element={<div className="placeholder">Settings Page (Phase 2)</div>} />
-            </Routes>
-          </div>
+    <div className="app">
+      <Sidebar />
+      <div className="main-content">
+        <Navbar />
+        <div className="page-content">
+          <Routes>
+            <Route path="/" element={<Navigate to="/dashboard" />} />
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/tasks" element={<TaskManager />} />
+            <Route path="/analytics" element={<Analytics />} />
+            <Route path="/users" element={<div>Users (Manager Only)</div>} />
+            <Route path="/settings" element={<div>Settings</div>} />
+            <Route path="*" element={<Navigate to="/dashboard" />} />
+          </Routes>
         </div>
       </div>
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <Router>
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
     </Router>
   );
 }

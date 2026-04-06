@@ -1,75 +1,187 @@
 .navbar {
-    background: #FFFFFF;
     height: 64px;
-    border-bottom: 1px solid #E5E7EB;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 24px;
+    padding: 0 1.5rem;
     position: sticky;
     top: 0;
     z-index: 50;
+    border-bottom: 1px solid var(--border-color);
 }
 
-.navbar-left h1 {
-    font-size: 20px;
-    font-weight: 600;
-    margin: 0;
-    color: #111827;
+.navbar.glass {
+    background: rgba(15, 23, 42, 0.8);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+.navbar-left {
+    flex: 1;
+}
+
+.search-container {
+    position: relative;
+    max-width: 400px;
+}
+
+.search-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+}
+
+.search-container input {
+    width: 100%;
+    padding-left: 40px;
+    background: var(--bg-surface-hover);
+    border: 1px solid var(--border-color);
 }
 
 .navbar-right {
     display: flex;
     align-items: center;
-    gap: 20px;
+    gap: 1rem;
 }
 
-.theme-toggle {
+.icon-btn {
     background: transparent;
-    border: none;
-    font-size: 20px;
+    border: 1px solid transparent;
+    color: var(--text-secondary);
     cursor: pointer;
     padding: 8px;
-    border-radius: 6px;
-    transition: background 0.2s;
-}
-
-.theme-toggle:hover {
-    background: #F3F4F6;
-}
-
-.notification-icon {
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: var(--transition);
     position: relative;
-    font-size: 20px;
-    cursor: pointer;
-    padding: 8px;
+}
+
+.icon-btn:hover {
+    background: var(--bg-surface-hover);
+    color: var(--text-primary);
+    border-color: var(--border-color);
 }
 
 .notification-icon .badge {
     position: absolute;
-    top: 4px;
-    right: 4px;
-    background: #EF4444;
+    top: 6px;
+    right: 6px;
+    background: var(--danger);
     color: white;
     font-size: 10px;
-    font-weight: 600;
-    padding: 2px 5px;
+    font-weight: 700;
+    padding: 0 4px;
     border-radius: 10px;
     min-width: 16px;
-    text-align: center;
-}
-
-.profile-dropdown {
+    height: 16px;
     display: flex;
     align-items: center;
-    cursor: pointer;
-    padding: 8px 12px;
-    border-radius: 6px;
-    transition: background 0.2s;
-    font-size: 14px;
-    color: #374151;
+    justify-content: center;
+    border: 2px solid var(--bg-main);
 }
 
-.profile-dropdown:hover {
-    background: #F3F4F6;
+.profile-container {
+    position: relative;
+}
+
+.profile-trigger {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: var(--radius);
+    transition: var(--transition);
+    border: 1px solid transparent;
+}
+
+.profile-trigger:hover {
+    background: var(--bg-surface-hover);
+    border-color: var(--border-color);
+}
+
+.profile-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface-hover);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--primary);
+    border: 1px solid var(--border-color);
+}
+
+.profile-name {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.profile-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 240px;
+    padding: 8px;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-lg);
+    z-index: 100;
+    animation: slideUp 0.2s ease-out;
+}
+
+.menu-header {
+    padding: 12px;
+}
+
+.menu-name {
+    font-weight: 600;
+    font-size: 0.9375rem;
+    color: var(--text-primary);
+}
+
+.menu-email {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+.menu-divider {
+    border: 0;
+    border-top: 1px solid var(--border-color);
+    margin: 4px 0;
+}
+
+.menu-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 12px;
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-size: 0.875rem;
+    transition: var(--transition);
+}
+
+.menu-item:hover {
+    background: var(--bg-surface-hover);
+    color: var(--text-primary);
+}
+
+.menu-item.logout:hover {
+    background: rgba(239, 68, 68, 0.1);
+    color: var(--danger);
+}
+
+@keyframes slideUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
 }

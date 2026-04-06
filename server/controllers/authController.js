@@ -1,113 +1,86 @@
 const bcrypt = require('bcryptjs');
-const db = require('../config/db');
+const jwt = require('jsonwebtoken');
+const User = require('../models/User');
+const Log = require('../models/Log');
 
-// @desc    Register new user
+// POST /api/auth/register
 exports.register = async (req, res) => {
-    try {
-        const { name, email, password, role } = req.body;
+  try {
+    const { name, email, password, role } = req.body;
 
-        // Validation
-        if (!name || !email || !password) {
-            return res.status(400).json({
-                success: false,
-                error: 'Please provide name, email, and password'
-            });
-        }
-
-        // Check if user exists
-        const [existingUser] = await db.query('SELECT * FROM users WHERE email = ?', [email]);
-        if (existingUser.length > 0) {
-            return res.status(400).json({
-                success: false,
-                error: 'User already exists'
-            });
-        }
-
-        // Hash password
-        const hashedPassword = await bcrypt.hash(password, 10);
-
-        // Create user
-        const [result] = await db.query(
-            'INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)',
-            [name, email, hashedPassword, role || 'user']
-        );
-
-        res.status(201).json({
-            success: true,
-            message: 'User registered successfully',
-            data: {
-                id: result.insertId,
-                name,
-                email,
-                role: role || 'user'
-            }
-        });
-    } catch (error) {
-        console.error('Error registering user:', error);
-        res.status(500).json({
-            success: false,
-            error: 'Failed to register user'
-        });
+    if (!name || !name.trim()) {
+      return res.status(400).json({ success: false, error: 'Name is required' });
     }
-};
 
-// @desc    Login user
-exports.login = async (req, res) => {
-    try {
-        const { email, password } = req.body;
-
-        // Validation
-        if (!email || !password) {
-            return res.status(400).json({
-                success: false,
-                error: 'Please provide email and password'
-            });
-        }
-
-        // Check if user exists
-        const [users] = await db.query('SELECT * FROM users WHERE email = ?', [email]);
-        if (users.length === 0) {
-            return res.status(401).json({
-                success: false,
-                error: 'Invalid credentials'
-            });
-        }
-
-        const user = users[0];
-
-        // Check password
-        const isMatch = await bcrypt.compare(password, user.password);
-        if (!isMatch) {
-            return res.status(401).json({
-                success: false,
-                error: 'Invalid credentials'
-            });
-        }
-
-        // Return user data (JWT token will be added in Phase 2)
-        res.json({
-            success: true,
-            message: 'Login successful',
-            data: {
-                id: user.id,
-                name: user.name,
-                email: user.email,
-                role: user.role
-            }
-        });
-    } catch (error) {
-        console.error('Error logging in:', error);
-        res.status(500).json({
-            success: false,
-            error: 'Failed to login'
-        });
+    const existing = await User.findByEmail(email);
+    if (existing) {
+      return res.status(400).json({ success: false, error: 'Email already registered' });
     }
-};
 
-// @desc    Get user profile (placeholder for Phase 2)
-exports.getProfile = async (req, res) => {
-    res.json({
-        success: true,
-        message: 'Profile endpoint - will be protected in Phase 2'
+    const hashedPassword = await bcrypt.hash(password, 10);
+    const userId = await User.create({
+      name: name.trim(),
+      email: email.toLowerCase().trim(),
+      password: hashedPassword,
+      role: ['user', 'manager', 'admin'].includes(role) ? role : 'user'
     });
+
+    const user = await User.findById(userId);
+    await Log.create(userId, 'user_registered', `New user: ${email}`);
+
+    return res.status(201).json({
+      success: true,
+      message: 'Registered successfully',
+      data: user
+    });
+  } catch (err) {
+    console.error('Register error:', err);
+    return res.status(500).json({ success: false, error: 'Registration failed' });
+  }
+};
+
+// POST /api/auth/login
+exports.login = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    const user = await User.findByEmail(email);
+    if (!user) {
+      return res.status(401).json({ success: false, error: 'Invalid email or password' });
+    }
+
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) {
+      return res.status(401).json({ success: false, error: 'Invalid email or password' });
+    }
+
+    const token = jwt.sign(
+      { id: user.id, role: user.role },
+      process.env.JWT_SECRET || 'dev_secret_key_12345',
+      { expiresIn: process.env.JWT_EXPIRE || '24h' }
+    );
+
+    await Log.create(user.id, 'user_logged_in');
+
+    return res.json({
+      success: true,
+      message: 'Login successful',
+      token,
+      data: { id: user.id, name: user.name, email: user.email, role: user.role }
+    });
+  } catch (err) {
+    console.error('Login error:', err);
+    return res.status(500).json({ success: false, error: 'Login failed' });
+  }
+};
+
+// GET /api/auth/profile
+exports.getProfile = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id);
+    return res.json({ success: true, data: user });
+  } catch (err) {
+    console.error('Profile error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to fetch profile' });
+  }
 };
